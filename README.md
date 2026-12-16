@@ -44,3 +44,22 @@ current dataset. The History view keeps completed and rejected tickets
 searchable and shows counts for total historical tickets, major/emergency
 tickets, and tickets with
 expected downtime.
+
+## SysAid API (Azure Static Web Apps)
+
+The SysAid API is available only through the Azure Static Web Apps deployment.
+The deployment uses an authenticated route and redirects unauthenticated users
+to Microsoft Entra ID. Configure the Entra ID identity provider for the Static
+Web App before enabling access to ticket data.
+
+Add these application settings to the Azure Static Web App. Do not commit the
+client secret or place it in frontend/Vite environment variables:
+
+- `SYSAID_ACCOUNT_ID`: `childrensaidnyc`
+- `SYSAID_CLIENT_ID`: the SysAid application key client ID
+- `SYSAID_CLIENT_SECRET`: the SysAid application key client secret
+
+The `GET /api/sysaid/service-records` endpoint uses the server-side settings to
+retrieve paginated change records. GitHub Pages does not provide this API or
+enforce the Azure authentication policy; use the Azure Static Web Apps URL for
+SysAid data.
