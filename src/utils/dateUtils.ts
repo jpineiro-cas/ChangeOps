@@ -121,14 +121,17 @@ export function formatDateTime(dateStr: string | null | undefined): string {
   const d = parseDate(dateStr);
   if (!d) return dateStr || 'N/A';
 
-  return new Intl.DateTimeFormat('en-US', {
-    month: 'short',
-    day: 'numeric',
+  const date = new Intl.DateTimeFormat('en-US', {
+    month: '2-digit',
+    day: '2-digit',
     year: 'numeric',
+  }).format(d);
+  const time = new Intl.DateTimeFormat('en-US', {
     hour: 'numeric',
     minute: '2-digit',
     hour12: true,
   }).format(d);
+  return `${date} ${time}`;
 }
 
 // Format short date (e.g., Sep 28)
@@ -137,8 +140,9 @@ export function formatShortDate(dateStr: string | null | undefined): string {
   if (!d) return dateStr || '';
 
   return new Intl.DateTimeFormat('en-US', {
-    month: 'short',
-    day: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    year: 'numeric',
   }).format(d);
 }
 

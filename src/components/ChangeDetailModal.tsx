@@ -1,5 +1,6 @@
 import React from 'react';
 import { ChangeTicket } from '../types/change';
+import { getClassificationBadgeClasses } from '../utils/classificationUtils';
 import { formatDateTime, analyzeOverdue } from '../utils/dateUtils';
 import {
   X,
@@ -48,15 +49,7 @@ export const ChangeDetailModal: React.FC<ChangeDetailModalProps> = ({
                 {ticket.ticketNumber}
               </a>
               <span
-                className={`text-xs font-semibold px-2 py-0.5 rounded font-mono ${
-                  ticket.classification === 'Emergency'
-                    ? 'bg-rose-100 text-rose-800'
-                    : ticket.classification === 'Major'
-                    ? 'bg-purple-100 text-purple-800'
-                    : ticket.classification === 'Standard'
-                    ? 'bg-emerald-100 text-emerald-800'
-                    : 'bg-blue-100 text-blue-800'
-                }`}
+                className={`text-xs font-semibold px-2 py-0.5 rounded font-mono ${getClassificationBadgeClasses(ticket.classification)}`}
               >
                 {ticket.classification}
               </span>

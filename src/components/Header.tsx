@@ -30,11 +30,24 @@ export const Header: React.FC<HeaderProps> = ({
     <header className="sticky top-0 z-30 bg-white border-b border-slate-200">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-14">
-          {/* Wordmark & Read-only badge */}
+          {/* Organization and product wordmarks */}
           <div className="flex items-center gap-3">
-            <span className="text-xl font-bold tracking-tight text-slate-900">
-              ChangeOps
-            </span>
+            <div className="flex items-center gap-2">
+              <span
+                aria-hidden="true"
+                className="flex h-9 w-9 items-center justify-center rounded-lg bg-teal-800 text-xs font-extrabold tracking-tight text-white shadow-sm"
+              >
+                CA
+              </span>
+              <div className="leading-tight">
+                <span className="block text-[9px] font-bold uppercase tracking-widest text-teal-800">
+                  Children's Aid
+                </span>
+                <span className="text-xl font-bold tracking-tight text-slate-900">
+                  ChangeOps
+                </span>
+              </div>
+            </div>
             <span className="hidden sm:inline-flex items-center gap-1 text-[11px] font-mono text-slate-500 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded">
               <Lock className="w-3 h-3 text-slate-400" />
               <span>Read-Only Mirror</span>

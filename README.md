@@ -48,9 +48,10 @@ expected downtime.
 ## SysAid API (Azure Static Web Apps)
 
 The SysAid API is available only through the Azure Static Web Apps deployment.
-The deployment uses an authenticated route and redirects unauthenticated users
-to Microsoft Entra ID. Configure the Entra ID identity provider for the Static
-Web App before enabling access to ticket data.
+The current Static Web App route allows anonymous access, so the dashboard and
+retrieved ticket data are publicly reachable. The SysAid credentials remain
+server-side, but enable authentication before using this deployment with
+non-public ticket data.
 
 Add these application settings to the Azure Static Web App. Do not commit the
 client secret or place it in frontend/Vite environment variables:
@@ -60,6 +61,11 @@ client secret or place it in frontend/Vite environment variables:
 - `SYSAID_CLIENT_SECRET`: the SysAid application key client secret
 
 The `GET /api/sysaid/service-records` endpoint uses the server-side settings to
-retrieve paginated change records. GitHub Pages does not provide this API or
-enforce the Azure authentication policy; use the Azure Static Web Apps URL for
+retrieve paginated change records. The dashboard fetches records on load when
+the last successful fetch is at least six hours old and provides a manual
+**Fetch SysAid** action. It keeps a browser-local snapshot if retrieval fails.
+GitHub Pages does not provide this API; use the Azure Static Web Apps URL for
 SysAid data.
+
+For local Vite development, `/api` is proxied to the Azure Static Web App by
+default. Set `SYSAID_API_TARGET` to use a different API host.

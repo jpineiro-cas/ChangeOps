@@ -18,6 +18,14 @@ export default defineConfig(() => {
       hmr: process.env.DISABLE_HMR !== 'true',
       // Disable file watching when DISABLE_HMR is true to save CPU during agent edits.
       watch: process.env.DISABLE_HMR === 'true' ? null : {},
+      proxy: {
+        '/api': {
+          target:
+            process.env.SYSAID_API_TARGET ??
+            'https://icy-desert-0a9938e0f.5.azurestaticapps.net',
+          changeOrigin: true,
+        },
+      },
     },
   };
 });

@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
 import { ChangeTicket, DashboardView } from '../types/change';
+import { getClassificationBadgeClasses } from '../utils/classificationUtils';
 import { ConflictAlertBanner } from './ConflictAlertBanner';
 import {
   detectConflicts,
@@ -63,15 +64,13 @@ export const OverviewDashboard: React.FC<OverviewDashboardProps> = ({
 
   // Classification Breakdown
   const classificationCounts = useMemo(() => {
-    const counts = { Standard: 0, Normal: 0, Major: 0, Emergency: 0 };
+    const counts = new Map<string, number>();
     tickets.forEach((t) => {
       if (!isTerminalChangeStatus(t.status)) {
-        if (counts[t.classification] !== undefined) {
-          counts[t.classification]++;
-        }
+        counts.set(t.classification, (counts.get(t.classification) || 0) + 1);
       }
     });
-    return counts;
+    return Array.from(counts.entries()).sort((a, b) => a[0].localeCompare(b[0]));
   }, [tickets]);
 
   // Admin Group Breakdown
@@ -204,9 +203,7 @@ export const OverviewDashboard: React.FC<OverviewDashboardProps> = ({
                           {ticket.ticketNumber}
                         </span>
                         <span className={`text-[10px] font-semibold px-1.5 py-0.2 rounded ${
-                          ticket.classification === 'Emergency' ? 'bg-rose-100 text-rose-800' :
-                          ticket.classification === 'Major' ? 'bg-purple-100 text-purple-800' :
-                          ticket.classification === 'Standard' ? 'bg-emerald-100 text-emerald-800' : 'bg-blue-100 text-blue-800'
+                          getClassificationBadgeClasses(ticket.classification)
                         }`}>
                           {ticket.classification}
                         </span>
@@ -250,35 +247,18 @@ export const OverviewDashboard: React.FC<OverviewDashboardProps> = ({
             Active Changes by Risk Classification
           </h4>
 
-          <div className="grid grid-cols-4 gap-2 pt-1 text-center">
-            <div className="p-2.5 rounded bg-emerald-50 border border-emerald-100">
-              <span className="text-[10px] uppercase font-bold text-emerald-800 block">Standard</span>
-              <span className="text-xl font-bold font-mono text-emerald-900 tabular-nums">
-                {classificationCounts.Standard}
-              </span>
-              <span className="text-[10px] text-emerald-700 block mt-0.5">Pre-authorized</span>
-            </div>
-            <div className="p-2.5 rounded bg-blue-50 border border-blue-100">
-              <span className="text-[10px] uppercase font-bold text-blue-800 block">Normal</span>
-              <span className="text-xl font-bold font-mono text-blue-900 tabular-nums">
-                {classificationCounts.Normal}
-              </span>
-              <span className="text-[10px] text-blue-700 block mt-0.5">IT approved</span>
-            </div>
-            <div className="p-2.5 rounded bg-purple-50 border border-purple-100">
-              <span className="text-[10px] uppercase font-bold text-purple-800 block">Major</span>
-              <span className="text-xl font-bold font-mono text-purple-900 tabular-nums">
-                {classificationCounts.Major}
-              </span>
-              <span className="text-[10px] text-purple-700 block mt-0.5">High impact</span>
-            </div>
-            <div className="p-2.5 rounded bg-rose-50 border border-rose-100">
-              <span className="text-[10px] uppercase font-bold text-rose-800 block">Emergency</span>
-              <span className="text-xl font-bold font-mono text-rose-900 tabular-nums">
-                {classificationCounts.Emergency}
-              </span>
-              <span className="text-[10px] text-rose-700 block mt-0.5">Expedited</span>
-            </div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 pt-1 text-center">
+            {classificationCounts.map(([classification, count]) => (
+              <div
+                key={classification}
+                className={`p-2.5 rounded border border-slate-200 ${getClassificationBadgeClasses(classification)}`}
+              >
+                <span className="text-[10px] uppercase font-bold block">{classification}</span>
+                <span className="text-xl font-bold font-mono text-slate-900 tabular-nums">
+                  {count}
+                </span>
+              </div>
+            ))}
           </div>
         </div>
 

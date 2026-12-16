@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { ChangeTicket, DashboardView } from './types/change';
 import { SAMPLE_CHANGE_TICKETS } from './data/sampleChanges';
+import { mapSysAidRecords } from './data/sysAidMapper';
 import { Header } from './components/Header';
 import { MetricCards } from './components/MetricCards';
 import { OverviewDashboard } from './components/OverviewDashboard';
@@ -26,6 +27,8 @@ import { RotateCcw, Download } from 'lucide-react';
 
 const STORAGE_KEY = 'changeops_tickets_v1';
 const LAST_SYNC_KEY = 'changeops_last_sync_v1';
+const LAST_SYSAID_SYNC_KEY = 'changeops_sysaid_last_sync_v1';
+const SYSAID_REFRESH_INTERVAL = 6 * 60 * 60 * 1000;
 
 export default function App() {
   const [referenceDate, setReferenceDate] = useState<Date>(() => new Date());
@@ -54,6 +57,99 @@ export default function App() {
   const [lastSyncTime, setLastSyncTime] = useState<string>(() => {
     return localStorage.getItem(LAST_SYNC_KEY) || 'Sep 28, 2026 06:24 AM (Initial Export)';
   });
+  const [isFetchingSysAid, setIsFetchingSysAid] = useState(false);
+  const [sysAidError, setSysAidError] = useState<string | null>(null);
+  const [lastFetchedCount, setLastFetchedCount] = useState<number | null>(null);
+  const fetchInProgress = useRef(false);
+
+  const fetchSysAidRecords = useCallback(async () => {
+    if (fetchInProgress.current) return;
+    fetchInProgress.current = true;
+    setIsFetchingSysAid(true);
+    setSysAidError(null);
+
+    try {
+      const response = await fetch('/api/sysaid/service-records', {
+        headers: { Accept: 'application/json' },
+      });
+      const responseText = await response.text();
+      if (!responseText.trim()) {
+        throw new Error(
+          `SysAid API returned an empty response (HTTP ${response.status}). Use the Azure Static Web Apps frontend or configure its API proxy.`
+        );
+      }
+
+      let body: unknown;
+      try {
+        body = JSON.parse(responseText);
+      } catch {
+        throw new Error(
+          `SysAid API returned a non-JSON response (HTTP ${response.status}). Use the Azure Static Web Apps frontend or configure its API proxy.`
+        );
+      }
+
+      if (!response.ok) {
+        const message =
+          body !== null &&
+          typeof body === 'object' &&
+          'error' in body &&
+          typeof body.error === 'string'
+            ? body.error
+            : `SysAid request failed (HTTP ${response.status}).`;
+        throw new Error(message);
+      }
+
+      const records =
+        body !== null && typeof body === 'object' && 'records' in body
+          ? body.records
+          : undefined;
+      const mappedTickets = mapSysAidRecords(records);
+      const syncedAt = new Date();
+      const formattedSyncTime = syncedAt.toLocaleString('en-US', {
+        month: '2-digit',
+        day: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+
+      try {
+        localStorage.setItem(LAST_SYSAID_SYNC_KEY, syncedAt.toISOString());
+        localStorage.setItem(LAST_SYNC_KEY, formattedSyncTime);
+      } catch (storageError) {
+        console.error('Failed to persist SysAid sync metadata', storageError);
+      }
+
+      setTickets(mappedTickets);
+      setLastSyncTime(formattedSyncTime);
+      setLastFetchedCount(mappedTickets.length);
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : 'An unexpected SysAid retrieval error occurred.';
+      console.error('Failed to fetch change records from SysAid', error);
+      setSysAidError(message);
+    } finally {
+      fetchInProgress.current = false;
+      setIsFetchingSysAid(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    const refreshIfStale = () => {
+      const lastSyncValue = localStorage.getItem(LAST_SYSAID_SYNC_KEY);
+      const lastSync = lastSyncValue ? Date.parse(lastSyncValue) : Number.NaN;
+      if (
+        !Number.isFinite(lastSync) ||
+        Date.now() - lastSync >= SYSAID_REFRESH_INTERVAL
+      ) {
+        void fetchSysAidRecords();
+      }
+    };
+
+    refreshIfStale();
+    const intervalId = window.setInterval(refreshIfStale, SYSAID_REFRESH_INTERVAL);
+    return () => window.clearInterval(intervalId);
+  }, [fetchSysAidRecords]);
 
   // Sync with localStorage
   useEffect(() => {
@@ -157,7 +253,10 @@ export default function App() {
         <SourceOfTruthBanner
           lastImportTime={lastSyncTime}
           onOpenImport={() => openImportModal()}
-          ticketCount={tickets.length}
+          onFetchSysAid={fetchSysAidRecords}
+          isFetchingSysAid={isFetchingSysAid}
+          sysAidError={sysAidError}
+          lastFetchedCount={lastFetchedCount}
         />
 
         {/* System Status Bar */}
@@ -291,12 +390,14 @@ export default function App() {
       <footer className="bg-white border-t border-slate-200 mt-12 py-4">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
           <div className="flex items-center gap-2">
+            <span className="font-semibold text-teal-800">Children's Aid</span>
+            <span>·</span>
             <span className="font-semibold text-slate-800">ChangeOps</span>
             <span>·</span>
-            <span>IT Change Approval & Release Management (Read-Only Mirror)</span>
+            <span>SysAid ITSM · Read-Only Change Management</span>
           </div>
           <div className="text-[11px] text-slate-400">
-            Fields mapped: Ticket#, Status, Active action item assignees, Title, Requested work start/end, Downtime?, Classification, Process manager (implementer), Description, Admin group, Categories, Request & Submit users.
+            Fields mapped: Ticket#, Status, Title, Requested work start/end, Downtime, Classification, Process manager, Description, Admin group, Categories, Request & Submit users. Action-item assignees are not included by the current SysAid API response.
           </div>
         </div>
       </footer>

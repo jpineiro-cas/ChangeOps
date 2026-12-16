@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { ChangeTicket } from '../types/change';
+import { getClassificationBadgeClasses } from '../utils/classificationUtils';
 import {
   parseDate,
   formatDateTime,
@@ -120,15 +121,7 @@ export const UpcomingChangesView: React.FC<UpcomingChangesViewProps> = ({
               {ticket.ticketNumber}
             </span>
             <span
-              className={`font-semibold px-2 py-0.5 rounded text-[11px] ${
-                ticket.classification === 'Emergency'
-                  ? 'bg-rose-100 text-rose-800'
-                  : ticket.classification === 'Major'
-                  ? 'bg-purple-100 text-purple-800'
-                  : ticket.classification === 'Standard'
-                  ? 'bg-emerald-100 text-emerald-800'
-                  : 'bg-blue-100 text-blue-800'
-              }`}
+              className={`font-semibold px-2 py-0.5 rounded text-[11px] ${getClassificationBadgeClasses(ticket.classification)}`}
             >
               {ticket.classification}
             </span>

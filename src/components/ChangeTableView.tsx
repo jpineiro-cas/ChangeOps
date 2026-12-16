@@ -10,6 +10,7 @@ import {
   Lock,
 } from 'lucide-react';
 import { exportTicketsToCSV, downloadFile } from '../utils/csvHelper';
+import { getClassificationBadgeClasses } from '../utils/classificationUtils';
 
 interface ChangeTableViewProps {
   tickets: ChangeTicket[];
@@ -51,6 +52,14 @@ export const ChangeTableView: React.FC<ChangeTableViewProps> = ({
     const set = new Set<string>();
     tickets.forEach((t) => {
       if (t.status) set.add(t.status);
+    });
+    return Array.from(set).sort();
+  }, [tickets]);
+
+  const classifications = useMemo(() => {
+    const set = new Set<string>();
+    tickets.forEach((ticket) => {
+      if (ticket.classification) set.add(ticket.classification);
     });
     return Array.from(set).sort();
   }, [tickets]);
@@ -178,10 +187,11 @@ export const ChangeTableView: React.FC<ChangeTableViewProps> = ({
             className="bg-slate-50 border border-slate-200 rounded px-2 py-1 text-xs text-slate-800"
           >
             <option value="all">All Classifications</option>
-            <option value="Standard">Standard</option>
-            <option value="Normal">Normal</option>
-            <option value="Major">Major</option>
-            <option value="Emergency">Emergency</option>
+            {classifications.map((classification) => (
+              <option key={classification} value={classification}>
+                {classification}
+              </option>
+            ))}
           </select>
 
           <select
@@ -337,15 +347,7 @@ export const ChangeTableView: React.FC<ChangeTableViewProps> = ({
                       {/* Classification */}
                       <td className="py-2.5 px-3 whitespace-nowrap">
                         <span
-                          className={`font-semibold text-[11px] px-1.5 py-0.5 rounded ${
-                            t.classification === 'Emergency'
-                              ? 'bg-rose-100 text-rose-800'
-                              : t.classification === 'Major'
-                              ? 'bg-purple-100 text-purple-800'
-                              : t.classification === 'Standard'
-                              ? 'bg-emerald-100 text-emerald-800'
-                              : 'bg-blue-100 text-blue-800'
-                          }`}
+                          className={`font-semibold text-[11px] px-1.5 py-0.5 rounded ${getClassificationBadgeClasses(t.classification)}`}
                         >
                           {t.classification}
                         </span>

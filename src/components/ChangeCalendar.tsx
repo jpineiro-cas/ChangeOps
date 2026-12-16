@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { ChangeTicket } from '../types/change';
+import { getClassificationBadgeClasses } from '../utils/classificationUtils';
 import {
   parseDate,
   formatTimeOnly,
@@ -539,13 +540,7 @@ export const ChangeCalendar: React.FC<ChangeCalendarProps> = ({
                                 {t.ticketNumber}
                               </span>
                               <span
-                                className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${
-                                  t.classification === 'Emergency'
-                                    ? 'bg-rose-100 text-rose-800'
-                                    : t.classification === 'Major'
-                                    ? 'bg-purple-100 text-purple-800'
-                                    : 'bg-blue-100 text-blue-800'
-                                }`}
+                                className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${getClassificationBadgeClasses(t.classification)}`}
                               >
                                 {t.classification}
                               </span>

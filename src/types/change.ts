@@ -12,10 +12,15 @@ export type ChangeStatus =
   | (string & {});
 
 export type ChangeClassification =
+  | 'Minor'
+  | 'Significant'
+  | 'Proposal'
+  | 'Unknown / not specified'
   | 'Standard'
   | 'Normal'
   | 'Emergency'
-  | 'Major';
+  | 'Major'
+  | `Unknown classification (${string})`;
 
 export interface ChangeTicket {
   id: string; // Internal unique ID
